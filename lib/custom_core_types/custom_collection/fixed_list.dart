@@ -55,6 +55,16 @@ abstract class FixedList<E> extends ListBase<ListEntry<E>> {
     );
   }
 
+  /// [FixedListTempMap] を継承した一時 Map から生成するコンストラクタ
+  FixedList.fromTempMap(FixedListTempMap<E> tempMap)
+    : _list = List.generate(
+        tempMap.length,
+        (i) {
+          return ListEntry._(i, tempMap[i]);
+        },
+        growable: false, // 固定長化
+      );
+
   @override
   int get length => _list.length;
 
@@ -265,4 +275,51 @@ extension FixedListUnorderedEqualityExtension<E> on FixedList<E> {
     // FixedList 内の ListEntry.value (E) を抽出して比較する
     return mapValues((e) => e).isUnorderedEqualTo(otherIterable);
   }
+}
+
+abstract class FixedListTempMap<E> extends MapBase<int, E> {
+  FixedListTempMap(int length, this._defaultValue) :
+        _source = <int, E>{
+          for (var i = 0; i < length; i++) i: _defaultValue,
+        };
+
+  final Map<int, E> _source;
+
+  final E _defaultValue;
+
+  @override
+  E operator [](Object? key) {
+    final element = _source[key];
+    if (key is int && element is E) {
+      return element;
+    } else {
+      throw ArgumentError("[FixedListTempMap] 不正な key です");
+    }
+  }
+
+  @override
+  void operator []=(int key, E value) {
+    if (key < 0 || key >= length) {
+      throw ArgumentError("[FixedListTempMap] 不正な key です");
+    }
+    _source[key] = value;
+  }
+
+  @override
+  void clear() {
+    // _source の全ての value を _defaultValue に戻す
+    for (final key in _source.keys.toList()) {
+      _source[key] = _defaultValue;
+    }
+  }
+
+  @override
+  // TODO: implement keys
+  Iterable<int> get keys => throw UnimplementedError();
+
+  @Deprecated("FixedListTempMap cannot remove element.")
+  @protected
+  @override
+  E? remove(Object? key) =>
+      throw UnimplementedError("FixedListTempMap cannot remove element.");
 }
