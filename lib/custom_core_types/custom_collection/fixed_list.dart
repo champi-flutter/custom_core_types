@@ -280,24 +280,33 @@ extension FixedListUnorderedEqualityExtension<E> on FixedList<E> {
 
 abstract class FixedListTempMap<E> extends MapBase<int, E> {
   FixedListTempMap(int length)
-    : _source = <int, Deferrable<E>>{
+    : assert(length > 0, "[FixedListTempMap] 不正な length です"),
+      _numOfInitialized = 0,
+      _source = <int, Deferrable<E>>{
         for (var i = 0; i < length; i++) i: Uninitialized<E>(),
       };
 
   final Map<int, Deferrable<E>> _source;
 
+  int _numOfInitialized;
+
+  bool get isInitialized => _numOfInitialized == length;
+
   @override
   E operator [](Object? key) {
-    final element = _source[key];
-    if (key is int) {
-      if (element is Initialized<E>) {
-        return element.value;
-      } else {
-        throw ArgumentError("[FixedListTempMap] key: $key の初期化が完了していません");
-      }
-    } else {
+    if (key is! int || key < 0 || key >= length) {
       throw ArgumentError("[FixedListTempMap] 不正な key です");
     }
+
+    final element = _source[key];
+
+    if (element is Initialized<E>) {
+      return element.value;
+    }
+
+    throw StateError(
+      "[FixedListTempMap] key: $key の初期化が完了していません",
+    );
   }
 
   @override
@@ -305,20 +314,27 @@ abstract class FixedListTempMap<E> extends MapBase<int, E> {
     if (key < 0 || key >= length) {
       throw ArgumentError("[FixedListTempMap] 不正な key です");
     }
+    _initializeAt(key, value: value);
+  }
+
+  void _initializeAt(int key, {required E value}) {
+    if (_source[key] is Uninitialized<E>) {
+      _numOfInitialized++;
+    }
     _source[key] = Initialized<E>(value);
   }
 
   @override
   void clear() {
     // _source の全ての value を未初期化状態に戻す
-    for (final key in _source.keys.toList()) {
-      _source[key] = Uninitialized<E>();
+    for (var i = 0; i < length; i++) {
+      _source[i] = Uninitialized<E>();
     }
+    _numOfInitialized = 0;
   }
 
   @override
-  // TODO: implement keys
-  Iterable<int> get keys => throw UnimplementedError();
+  Iterable<int> get keys => _source.keys;
 
   @Deprecated("FixedListTempMap cannot remove element.")
   @protected
