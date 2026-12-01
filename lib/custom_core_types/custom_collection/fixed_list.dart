@@ -1,6 +1,7 @@
 import 'dart:collection';
 
 import 'package:collection/collection.dart';
+import 'package:custom_core_types/custom_core_types/called_type_wrapper/deferrable.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:meta/meta.dart';
@@ -278,20 +279,22 @@ extension FixedListUnorderedEqualityExtension<E> on FixedList<E> {
 }
 
 abstract class FixedListTempMap<E> extends MapBase<int, E> {
-  FixedListTempMap(int length, this._defaultValue) :
-        _source = <int, E>{
-          for (var i = 0; i < length; i++) i: _defaultValue,
-        };
+  FixedListTempMap(int length)
+    : _source = <int, Deferrable<E>>{
+        for (var i = 0; i < length; i++) i: Uninitialized<E>(),
+      };
 
-  final Map<int, E> _source;
-
-  final E _defaultValue;
+  final Map<int, Deferrable<E>> _source;
 
   @override
   E operator [](Object? key) {
     final element = _source[key];
-    if (key is int && element is E) {
-      return element;
+    if (key is int) {
+      if (element is Initialized<E>) {
+        return element.value;
+      } else {
+        throw ArgumentError("[FixedListTempMap] key: $key の初期化が完了していません");
+      }
     } else {
       throw ArgumentError("[FixedListTempMap] 不正な key です");
     }
@@ -302,14 +305,14 @@ abstract class FixedListTempMap<E> extends MapBase<int, E> {
     if (key < 0 || key >= length) {
       throw ArgumentError("[FixedListTempMap] 不正な key です");
     }
-    _source[key] = value;
+    _source[key] = Initialized<E>(value);
   }
 
   @override
   void clear() {
-    // _source の全ての value を _defaultValue に戻す
+    // _source の全ての value を未初期化状態に戻す
     for (final key in _source.keys.toList()) {
-      _source[key] = _defaultValue;
+      _source[key] = Uninitialized<E>();
     }
   }
 
