@@ -118,6 +118,12 @@ abstract class FixedListSnapshot<E, R extends FixedList<E>>
   }) : elementBuilder = elementBuilder,
        super(fixedList.toEntryList());
 
+  FixedListSnapshot.fromEntryList(
+      List<ListEntry<E>> entryList, {
+        required E Function(E element) elementBuilder,
+      }) : elementBuilder = elementBuilder,
+        super(entryList);
+
   @protected
   List<ListEntry<E>> get entryList => _data;
 

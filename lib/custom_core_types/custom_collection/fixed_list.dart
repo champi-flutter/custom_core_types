@@ -58,7 +58,11 @@ abstract class FixedList<E> extends ListBase<ListEntry<E>> {
 
   /// [FixedListTempMap] を継承した一時 Map から生成するコンストラクタ
   FixedList.fromTempMap(FixedListTempMap<E> tempMap)
-    : _list = List.generate(
+    : assert(
+        tempMap.isInitialized,
+        "[FixedList.fromTempMap] tempMap の初期化が完了していません",
+      ),
+      _list = List.generate(
         tempMap.length,
         (i) {
           return ListEntry._(i, tempMap[i]);
@@ -304,9 +308,7 @@ abstract class FixedListTempMap<E> extends MapBase<int, E> {
       return element.value;
     }
 
-    throw StateError(
-      "[FixedListTempMap] key: $key の初期化が完了していません",
-    );
+    throw StateError("[FixedListTempMap] key: $key の初期化が完了していません");
   }
 
   @override
