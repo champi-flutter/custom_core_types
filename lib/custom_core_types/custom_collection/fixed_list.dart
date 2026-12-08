@@ -82,6 +82,15 @@ abstract class FixedList<E> extends ListBase<ListEntry<E>> {
   @override
   ListEntry<E> operator [](int index) => _list[index];
 
+  @override
+  void sort([int Function(ListEntry<E> a, ListEntry<E> b)? compare]) {
+    _list.sort(compare);
+
+    for (int i = 0; i < _list.length; i++){
+      _list[i]._adaptToSort(i);
+    }
+  }
+
   /// 指定 [index] に値を代入する
   void setAt(int index, E newElement) {
     this[index]._setValue(newElement);
@@ -225,14 +234,17 @@ abstract class FixedList<E> extends ListBase<ListEntry<E>> {
 
 /// [FixedList] のインデックスと要素の組み合わせ
 class ListEntry<E> {
-  final int index;
+  int _index;
+
+  int get index => _index;
+
   E _value;
 
   E get value => _value;
 
   void _setValue(E newValue) => _value = newValue;
 
-  ListEntry._(this.index, this._value);
+  ListEntry._(this._index, this._value);
 
   // /// 独立した ListEntry を生成する
   // ListEntry<E> copy() => ListEntry._(index, value);
@@ -243,6 +255,8 @@ class ListEntry<E> {
   ListEntry<E> copy({required E Function(E value) valueBuilder}) {
     return ListEntry._(index, valueBuilder(value));
   }
+
+  void _adaptToSort(int newPosition) => _index = newPosition;
 
   // @protected
   // factory ListEntry.immutable(int index, E value) => ListEntry._(index, value);
