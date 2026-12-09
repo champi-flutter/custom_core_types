@@ -125,12 +125,17 @@ abstract class FixedList<E> extends ListBase<ListEntry<E>> {
   List<E> toValueList({required bool growable}) =>
       _list.map((entry) => entry.value).toList(growable: growable);
 
-  /// 同じ情報を持つ別の新しいインスタンスを生成する。
+  /// `List<ListEntry<E>>` から作るコンストラクタ。
   ///
-  /// 継承先では、以下の2つを実装すること。
+  /// 継承先で自身のコピーを返すメソッドを設置する際に使用する。
   ///
-  /// 1. `super.deepCopy` をイニシャライザリストで呼び出す
-  ///    複製用コンストラクタを設ける。
+  /// [copyBuilder] : ListEntry の value を作る処理
+  /// （データ型の場合は引数をそのまま返す関数）
+  ///
+  /// 【継承先で自身のコピーを返すメソッドを設置する場合】
+  ///
+  /// 1. `super.callDeepCopy` をイニシャライザリストで呼び出す複製用コンストラクタを
+  ///     設ける。
   /// 2. 本メソッドを override し、上記の複製用コンストラクタで
   ///    生成したインスタンスを返す。
   ///
@@ -142,8 +147,7 @@ abstract class FixedList<E> extends ListBase<ListEntry<E>> {
   ///   SampleList._callDeepCopy(super.entryList, super.copyBuilder)
   ///       : super.callDeepCopy();
   ///
-  ///   // (2) deepCopy の override
-  ///   @override
+  ///   // (2) コピーメソッドの追加
   ///   SampleList<E> deepCopy({
   ///     required E Function(E value) copyBuilder,
   ///   }) =>
@@ -153,12 +157,6 @@ abstract class FixedList<E> extends ListBase<ListEntry<E>> {
   ///         );
   /// }
   /// ```
-  FixedList<E> deepCopy({required E Function(E value) copyBuilder});
-
-  /// `List<ListEntry<E>>` から作るコンストラクタ。継承先の内部でのみ呼び出し可能。
-  ///
-  /// [copyBuilder] : ListEntry の value を作る処理
-  /// （Built-in の場合は引数をそのまま返す関数）
   @protected
   FixedList.callDeepCopy(
     List<ListEntry<E>> entryList,
