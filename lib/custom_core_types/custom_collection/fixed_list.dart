@@ -58,17 +58,24 @@ abstract class FixedList<E> extends ListBase<ListEntry<E>> {
 
   /// [FixedListTempMap] を継承した一時 Map から生成するコンストラクタ
   FixedList.fromTempMap(FixedListTempMap<E> tempMap)
-    : assert(
-        tempMap.isInitialized,
-        "[FixedList.fromTempMap] tempMap の初期化が完了していません",
-      ),
-      _list = List.generate(
-        tempMap.length,
-        (i) {
-          return ListEntry._(i, tempMap[i]);
-        },
-        growable: false, // 固定長化
-      );
+    : _list = _buildFromValidatedTempMap(tempMap);
+
+  static List<ListEntry<E>> _buildFromValidatedTempMap<E>(
+    FixedListTempMap<E> tempMap,
+  )
+  // 折りたたみ用
+  {
+    if (!tempMap.isInitialized) {
+      throw ArgumentError("[FixedList.fromTempMap] tempMap の初期化が完了していません");
+    }
+    return List.generate(
+      tempMap.length,
+      (i) {
+        return ListEntry._(i, tempMap[i]);
+      },
+      growable: false, // 固定長化
+    );
+  }
 
   @override
   int get length => _list.length;
@@ -86,7 +93,7 @@ abstract class FixedList<E> extends ListBase<ListEntry<E>> {
   void sort([int Function(ListEntry<E> a, ListEntry<E> b)? compare]) {
     _list.sort(compare);
 
-    for (int i = 0; i < _list.length; i++){
+    for (int i = 0; i < _list.length; i++) {
       _list[i]._adaptToSort(i);
     }
   }
