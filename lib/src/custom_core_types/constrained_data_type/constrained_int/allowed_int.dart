@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 
 @immutable
 abstract class AllowedInt implements Comparable<AllowedInt> {
+  @protected
   final int value;
 
   AllowedInt(
@@ -28,6 +29,11 @@ abstract class AllowedInt implements Comparable<AllowedInt> {
   @override
   bool operator ==(Object other) =>
       other is AllowedInt && value == other.value;
+
+  bool operator <(int other) => value < other;
+  bool operator >(int other) => value > other;
+  bool operator <=(int other) => value <= other;
+  bool operator >=(int other) => value >= other;
 
   @override
   int get hashCode => value.hashCode;
