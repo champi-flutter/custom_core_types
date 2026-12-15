@@ -1,6 +1,9 @@
 library custom_core_types;
 
 // custom_core_types
+// constrained_data_type
+export 'package:custom_core_types/src/custom_core_types/constrained_data_type/constrained_int/allowed_int.dart';
+export 'package:custom_core_types/src/custom_core_types/constrained_data_type/constrained_int/ranged_int.dart';
 // called_type_wrapper
 export 'package:custom_core_types/src/custom_core_types/called_type_wrapper/result.dart';
 export 'package:custom_core_types/src/custom_core_types/called_type_wrapper/subnullable.dart';
