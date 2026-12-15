@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart';
+
 /// `Map` のその時点での状態を格納するクラス
 abstract class _MapSnapshotBase<K, V> {
-  _MapSnapshotBase(Map<K, V> data, V Function(V) copyBuilder,
-      ) : _data = Map<K, V>.unmodifiable(data), _copyBuilder = copyBuilder;
+  _MapSnapshotBase(Map<K, V> data, V Function(V) copyBuilder)
+    : _data = Map<K, V>.unmodifiable(data),
+      _copyBuilder = copyBuilder;
 
   final Map<K, V> _data;
 
@@ -32,8 +35,8 @@ abstract class _MapSnapshotBase<K, V> {
 
 // Map<K, V> toMutable() => Map<K, V>.of(_data);
 
-abstract class _DataMapSnapshot<K, V> extends _MapSnapshotBase<K, V>{
-  _DataMapSnapshot(Map<K, V> data): super(data, (V v) => v);
+abstract class _DataMapSnapshot<K, V> extends _MapSnapshotBase<K, V> {
+  _DataMapSnapshot(Map<K, V> data) : super(data, (V v) => v);
 }
 
 /// `Map<K, O>` のその時点での状態を格納するクラス
@@ -78,3 +81,79 @@ abstract class StringMapSnapshot<K> extends _DataMapSnapshot<K, String> {
 abstract class BoolMapSnapshot<K> extends _DataMapSnapshot<K, bool> {
   BoolMapSnapshot(super.data);
 }
+
+/// snapshot-gen によってスナップショットクラスを設置しているオブジェクトクラス専用の
+/// MapSnapshot
+///
+/// 【ジェネリクス】
+///  - [K] （1つ目）: Map の key
+///  - [O] （2つ目）: Map の value に当てはめるオブジェクトクラス
+///  - [S] （3つ目）: オブジェクトクラスに対応するスナップショットクラス
+///  （snapshot-gen で生成）
+///
+/// 内部で、 [_data] をスナップショットクラスで保有し、 [unfreeze] でオブジェクトクラス
+/// の状態で返す。
+///
+/// 【使用例】
+/// ```
+/// class Hoge {
+///   double value; // 可変
+///
+///   Hoge(this.value);
+///
+///   /// 新しいインスタンスをスナップショットとして渡す
+///   HogeSnapshot pass() => HogeSnapshot._(Hoge(value));
+/// }
+///
+/// // snapshot-gen で生成する
+/// class HogeSnapshot {
+///   final Hoge data;
+///
+///   const HogeSnapshot._(this.data);
+/// }
+///
+/// class HogeMapSnapshot extends SnapshotMapSnapshot<int, Hoge, HogeSnapshot> {
+///   HogeMapSnapshot(super.hogeMap)
+///       : super(
+///     onPass: (Hoge hoge) => hoge.pass(),
+///     onData: (HogeSnapshot snapshot) => snapshot.data,
+///   );
+/// }
+/// ```
+abstract class SnapshotMapSnapshot<K, O, S> extends _MapSnapshotBase<K, S> {
+  SnapshotMapSnapshot(
+    Map<K, O> data, {
+    required S Function(O) onPass,
+    required this.onData,
+  }) : super(
+         // pass したスナップショットを他で流用するのを防ぐため、内部で pass を行う
+         // （スナップショットクラスの data はスナップショットインスタンス 1 つに対して
+         //  1 つなので、data を呼び出す = スナップショットでなくなる）
+         data.map((K key, O object) => MapEntry(key, onPass(object))),
+         (S snapshot) => snapshot,
+       );
+
+  /// スナップショットから元のオブジェクトに戻す関数
+  ///
+  /// ```
+  /// HogeMapSnapshot(super.hogeMap)
+  ///     : super(
+  ///   onPass: (Hoge hoge) => hoge.pass(),
+  ///   onData: (HogeSnapshot snapshot) => snapshot.data,
+  /// );
+  /// ```
+  @protected
+  final O Function(S) onData;
+
+  /// スナップショットからオブジェクトの Map の状態に戻す
+  Map<K, O> unfreeze() => _data.map(
+    (K key, S snapshot) => MapEntry<K, O>(key, onData(snapshot)),
+  );
+
+  @Deprecated("この MapSnapshot では toMutable は使用できません。")
+  @protected
+  @override
+  Map<K, S> toMutable() => throw UnsupportedError("");
+}
+
+
