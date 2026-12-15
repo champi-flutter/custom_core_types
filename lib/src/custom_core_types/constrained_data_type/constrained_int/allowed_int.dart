@@ -2,8 +2,8 @@ import 'package:custom_core_types/src/calculator/comparator/int_value_comparator
 import 'package:meta/meta.dart';
 
 @immutable
-abstract class AllowedInt implements Comparable<AllowedInt> {
-  @protected
+abstract class AllowedInt{
+
   final int value;
 
   AllowedInt(
@@ -22,21 +22,6 @@ abstract class AllowedInt implements Comparable<AllowedInt> {
 
     return value;
   }
-
-  @override
-  int compareTo(AllowedInt other) => value.compareTo(other.value);
-
-  @override
-  bool operator ==(Object other) =>
-      other is AllowedInt && value == other.value;
-
-  bool operator <(int other) => value < other;
-  bool operator >(int other) => value > other;
-  bool operator <=(int other) => value <= other;
-  bool operator >=(int other) => value >= other;
-
-  @override
-  int get hashCode => value.hashCode;
 
   @override
   String toString() => value.toString();
