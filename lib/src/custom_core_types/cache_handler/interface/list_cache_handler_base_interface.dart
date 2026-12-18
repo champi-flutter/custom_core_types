@@ -8,11 +8,11 @@ abstract class ListCacheHandlerBaseInterface<K, I, V> {
   /// ```
   /// _handler.update(
   ///   key: key,// 所属
-  ///   valueMap: { // 場所とデータ（識別子と値の組み合わせ）の Map
-  ///     0: (id: "識別子0", value: "値0"),
-  ///     1: (id: "識別子1", value: "値1"),
-  ///     2: (id: "識別子2", value: "値2"),
-  ///   }
+  ///   valueMap: ［ // 場所とデータ（識別子と値の組み合わせ）の Map
+  ///     (id: "識別子0", value: "値0"),
+  ///     (id: "識別子1", value: "値1"),
+  ///     (id: "識別子2", value: "値2"),
+  ///   ］
   /// );
   /// ```
   ///
