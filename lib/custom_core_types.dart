@@ -25,7 +25,7 @@ export 'package:custom_core_types/src/custom_core_types/custom_stream/stream_han
 export 'package:custom_core_types/src/custom_core_types/custom_stream/stream_handler/single_stream_handler/implementation/single_stream_handler_implementation_with_initial_loading.dart';
 
 // 2026/08/13 追加: /cache_handler
-export 'package:custom_core_types/src/custom_core_types/cache_handler/value_type/data_entry.dart';
+export 'package:custom_core_types/src/custom_core_types/cache_handler/value_type/value_map.dart';
 
 export 'package:custom_core_types/src/custom_core_types/cache_handler/interface/cache_handler_base_interface.dart';
 export 'package:custom_core_types/src/custom_core_types/cache_handler/interface/list_cache_handler_base_interface.dart';
@@ -75,6 +75,7 @@ export 'package:custom_core_types/src/custom_core_types/cache_handler/list_cache
 
 
 // 2026/08/19 追加: /custom_collection
+export 'package:custom_core_types/src/custom_core_types/custom_collection/identified_map.dart';
 export 'package:custom_core_types/src/custom_core_types/custom_collection/bi_map.dart';
 export 'package:custom_core_types/src/custom_core_types/custom_collection/fixed_list.dart';
 export 'package:custom_core_types/src/custom_core_types/custom_collection/group.dart';

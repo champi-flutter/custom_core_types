@@ -1,7 +1,7 @@
 
 import 'package:custom_core_types/src/custom_core_types/cache_handler/base_cache/base_cache.dart';
 import 'package:custom_core_types/src/custom_core_types/cache_handler/base_cache/base_cache_entry.dart';
-import 'package:custom_core_types/src/custom_core_types/cache_handler/value_type/data_entry.dart';
+import 'package:custom_core_types/src/custom_core_types/cache_handler/value_type/value_map.dart';
 import 'package:custom_core_types/src/extended_core/map_options.dart';
 import 'package:flutter/foundation.dart';
 
@@ -112,45 +112,52 @@ C extends BaseCache<I, V, Ent>
   @nonVirtual
   void _add({
     required K key,
-    required Map<I, V> valueMap,
+    required ValueMap<I, V> valueAddMap,
     required List<I>? order,
   })
   // 折りたたみ用
   {
-    // fixme すでに ID が存在するエントリに対しては無効
-    final bool isInvalid = valueMap.keys.any((I i) => _cache.containsKey(i));
-    assert(!isInvalid, "[BaseListCacheHandler.add] すでに ID が存在するエントリに対しては無効です。");
+    // すでに存在するIDがある場合
+    final Iterable<I> idsOfExistedCache = valueAddMap.ids.where((id) => containsId(id));
 
     // キャッシュにデータを加える
-    for (final entry in valueMap.entries) {
-      _setValue(id: entry.key, value: entry.value);
+    for (final entry in valueAddMap.entries) {
+      _setValue(id: entry.id, value: entry.value);
     }
 
     // グルーピング
     // 順番が指定されている場合
     if (order != null) {
       final bool isOrderValid =
-          order.every((I ordered) => valueMap.keys.contains(ordered)) &&
-              order.length == (_currentIdListAt(key).length + valueMap.keys.length);
+          order.every((I ordered) => valueAddMap.ids.contains(ordered)) &&
+              order.length == (_currentIdListAt(key).length + valueAddMap.ids.length);
       if (isOrderValid) {
         _group[key] = order;
         return;
       } else {
-        _group.addAllNullable(key: key, valueList: valueMap.keys);
+        _group.addAllNullable(key: key, valueList: valueAddMap.ids);
         throw Exception("[BaseListCache.add] order が無効です。");
       }
     }
     // 順番が指定されていないが、識別子が整数の場合は昇順にする
     else if (I is int) {
-      final valueList = [...valueMap.keys]..sort();
-      _group.addAllNullable(key: key, valueList: valueList);
+      final idList = [...valueAddMap.ids]..sort();
+      // idsOfExistedCache　に含まれる ID を除去
+      idList.removeWhere((I id) => idsOfExistedCache.contains(id));
+      _group.addAllNullable(key: key, valueList: idList);
       _group[key]!.sort();
     }
     // その他
     else {
-      _group.addAllNullable(key: key, valueList: valueMap.keys);
+      final idList = [...valueAddMap.ids];
+      // idsOfExistedCache　に含まれる ID を除去
+      idList.removeWhere((I id) => idsOfExistedCache.contains(id));
+      _group.addAllNullable(key: key, valueList: valueAddMap.ids);
     }
   }
+
+  @protected
+  void moveTo(K key, {required List<I> orderedId}) => throw UnsupportedError("このキャッシュではグループ間での移動はサポートされていません");
 
   /// 指定 key のキャッシュを削除する
   List<I> remove(K key) {
@@ -170,73 +177,51 @@ C extends BaseCache<I, V, Ent>
   /// ```
   /// _handler.update(
   ///   key: key,// 所属
-  ///   valueMap: { // 場所とデータ（識別子と値の組み合わせ）の Map
-  ///     0: (id: "識別子0", value: "値0"),
-  ///     1: (id: "識別子1", value: "値1"),
-  ///     2: (id: "識別子2", value: "値2"),
-  ///   }
+  ///   valueMap: ［ // 場所とデータ（識別子と値の組み合わせ）の Map
+  ///     (id: "識別子0", value: "値0"),
+  ///     (id: "識別子1", value: "値1"),
+  ///     (id: "識別子2", value: "値2"),
+  ///   ］
   /// );
   /// ```
   ///
   Future<void> update({
     required K key,
-    required Map<int, DataEntry<I, V>> valueMap,
+    required ValueMap<I, V> valueUpdateMap,
     List<I>? order,
   })
   // 折りたたみ用
   async {
-    final List<I> currentIdList = _currentIdListAt(key);
+    // _add を起動するための Map
+    final ValueMap<I, V> valueAddMap = ValueMap.init();
+    // moveTo を起動するための List
+    final List<I> idListForMove = [];
     // 指定された入力値の組み合わせだけ繰り返す
-    for (final MapEntry<int, DataEntry<I, V>> valueMapEntry in valueMap.entries) {
-      final int index = valueMapEntry.key;
-      // index が指定された場合
-      if (index >= 0) {
-        final DataEntry<I, V> dataEntry = valueMapEntry.value;
-        // 識別子
-        final I id = dataEntry.id;
-        // 入力値
-        final V value = dataEntry.value;
-        // 指定 index が現段階での index の最後尾を超えている時
-        if (index >= currentIdList.length) {
-          _add(key: key, valueMap: {id: value}, order: order);
-        }
-        // 指定した場所のデータの ID が一致した場合は、その場所の値を更新する
-        else if (currentIdList[index] == id) {
-          _setValue(id: id, value: value);
-        }
-        // 存在しない ID の場合は、新たなデータをキャッシュに追加する
-        else if (!_cache.containsKey(id)) {
-          _add(key: key, valueMap: {id: value}, order: order);
-        }
-        // 指定した場所のデータの ID が一致しないが、指定した ID が存在する場合
-        // 　=> index と ID が同期していない（文法エラー）
-        else {
-          throw Exception("[BaseListCache] 指定 ID のデータが他の Key に存在します。");
-        }
+    for (final valueUpdateEntry in valueUpdateMap.entries) {
+      // 識別子
+      final I updatedId = valueUpdateEntry.id;
+      // 入力値
+      final V updatedValue = valueUpdateEntry.value;
+
+      // 指定 key のグループの中に「対象（updatedId を key とするキャッシュ）」がある場合
+      if(_currentIdListAt(key).contains(updatedId)){
+        // _cache の中の updatedId に対応する value に updatedValue を当てはめる
+        _setValue(id: updatedId, value: updatedValue);
       }
-      // index が指定されなかった（負で指定された場合）場合
+      // _cache の中の別のグループに「対象」がある場合
+      else if (_cache.containsKey(updatedId)) {
+        // _cache の中の updatedId に対応する value に updatedValue を当てはめる
+        _setValue(id: updatedId, value: updatedValue);
+        // あとで moveTo を起動する（FloatingListCache でないとエラーになる）
+        idListForMove.add(updatedId);
+      }
+      // _cache の中に「対象」がない場合
       else {
-        final DataEntry<I, V> dataEntry = valueMapEntry.value;
-        // 識別子
-        final I id = dataEntry.id;
-        // 入力値
-        final V value = dataEntry.value;
-        // key で指定したグループに対象の ID が含まれている場合は、そのIDに対応する値を
-        // 更新する
-        if (currentIdList.contains(id)) {
-          _setValue(id: id, value: value);
-        }
-        // 存在しない ID の場合は、新たなデータをキャッシュに追加する
-        else if (!_cache.containsKey(id)) {
-          _add(key: key, valueMap: {id: value}, order: order);
-        }
-        // 指定した場所のデータの ID が一致しないが、指定した ID が存在する場合
-        // 　=> index と ID が同期していない（文法エラー）
-        else {
-          throw Exception("[BaseListCache] 指定 ID のデータが他の Key に存在します。");
-        }
+        valueAddMap.add((id: updatedId, value: updatedValue));
       }
     }
+    _add(key: key, valueAddMap: valueAddMap, order: order);
+    moveTo(key, orderedId: idListForMove);
   }
 
   /// 指定 [key] のデータにアクセスされたことを伝える
@@ -259,7 +244,6 @@ C extends BaseCache<I, V, Ent>
     return MapEntry(key, resultList);
   });
 
-//
   // todo 継承先で override するメソッド
   /// キャッシュの枠を追加するときのコールバック
   @protected

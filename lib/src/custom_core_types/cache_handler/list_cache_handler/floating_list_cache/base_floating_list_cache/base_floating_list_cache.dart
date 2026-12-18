@@ -19,6 +19,7 @@ abstract class BaseFloatingListCache <
   /// ID で指定したエントリを、[key] に移動する
   ///
   /// fixme 計算量多め（最大 O(n^2） <= 数個の ID ならほぼ O(n)）
+  @override
   void moveTo(K key, {required List<I> orderedId}) {
     // 古い key が見つからない場合
     final List<I> notFound = [];

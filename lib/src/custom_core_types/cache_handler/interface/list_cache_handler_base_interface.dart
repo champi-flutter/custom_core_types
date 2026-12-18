@@ -1,6 +1,6 @@
 
 
-import 'package:custom_core_types/src/custom_core_types/cache_handler/value_type/data_entry.dart';
+import 'package:custom_core_types/src/custom_core_types/cache_handler/value_type/value_map.dart';
 
 abstract class ListCacheHandlerBaseInterface<K, I, V> {
   /// 指定 [key] のリストの指定 [index] に [value] を代入する
@@ -18,13 +18,13 @@ abstract class ListCacheHandlerBaseInterface<K, I, V> {
   ///
   Future<void> update({
     required K key,
-    required Map<int, DataEntry<I, V>> valueMap,
+    required ValueMap<I, V> valueMap,
     List<I>? order,
   });
 
   /// 複数の [update] を `Map` で指定して呼び出す
   Future<void> updateByMap({
-    required Map<K, Map<int, DataEntry<I, V>>> updateInfo,
+    required Map<K, ValueMap<I, V>> updateInfo,
     Map<K, List<I>?>? orderMap,
   });
 

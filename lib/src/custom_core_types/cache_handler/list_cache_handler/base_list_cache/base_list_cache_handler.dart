@@ -1,10 +1,9 @@
 
-
 import 'package:custom_core_types/src/custom_core_types/cache_handler/base_cache/base_cache.dart';
 import 'package:custom_core_types/src/custom_core_types/cache_handler/base_cache/base_cache_entry.dart';
 import 'package:custom_core_types/src/custom_core_types/cache_handler/interface/list_cache_handler_base_interface.dart';
 import 'package:custom_core_types/src/custom_core_types/cache_handler/list_cache_handler/base_list_cache/base_list_cache.dart';
-import 'package:custom_core_types/src/custom_core_types/cache_handler/value_type/data_entry.dart';
+import 'package:custom_core_types/src/custom_core_types/cache_handler/value_type/value_map.dart';
 import 'package:flutter/foundation.dart';
 
 /// キャッシュの更新および出力を扱うハンドラの抽象基底クラス
@@ -43,24 +42,24 @@ abstract class BaseListCacheHandler<
   /// ```
   /// _handler.update(
   ///   key: key,// 所属
-  ///   valueMap: { // 場所とデータ（識別子と値の組み合わせ）の Map
-  ///     0: (id: "識別子0", value: "値0"),
-  ///     1: (id: "識別子1", value: "値1"),
-  ///     2: (id: "識別子2", value: "値2"),
-  ///   }
+  ///   valueMap: ［ // 場所とデータ（識別子と値の組み合わせ）の Map
+  ///     (id: "識別子0", value: "値0"),
+  ///     (id: "識別子1", value: "値1"),
+  ///     (id: "識別子2", value: "値2"),
+  ///   ］
   /// );
   /// ```
   ///
   @override
   Future<void> update({
     required K key,
-    required Map<int, DataEntry<I, V>> valueMap,
+    required ValueMap<I, V> valueMap,
     List<I>? order,
   })
   // 折りたたみ用
   async {
     // 指定された入力値の組み合わせだけ繰り返す
-    await _cacheMap.update(key: key, valueMap: valueMap, order: order);
+    await _cacheMap.update(key: key, valueUpdateMap: valueMap, order: order);
 
     await output(_cacheMap.base);
   }
@@ -68,7 +67,7 @@ abstract class BaseListCacheHandler<
   /// 複数の [update] を `Map` で指定して呼び出す
   @override
   Future<void> updateByMap({
-    required Map<K, Map<int, DataEntry<I, V>>> updateInfo,
+    required Map<K, ValueMap<I, V>> updateInfo,
     Map<K, List<I>?>? orderMap,
   }) async {
     // 繰り返し処理を待ってから output する
@@ -79,21 +78,25 @@ abstract class BaseListCacheHandler<
 
   /// [updateByMap] の繰り返し処理のまとまりを非同期で進める
   Future<void> _asyncUpdateByMap(
-    Map<K, Map<int, DataEntry<I, V>>> updateInfo,
+    Map<K, ValueMap<I, V>> updateInfo,
     Map<K, List<I>?>? orderMap,
   )
   // 折りたたみ用
   async {
     for (final entry in updateInfo.entries) {
       final K key = entry.key;
-      final Map<int, DataEntry<I, V>> valueMap = entry.value;
-      _cacheMap.update(key: key, valueMap: valueMap, order: orderMap?[key]);
+      final ValueMap<I, V> valueMap = entry.value;
+      _cacheMap.update(
+        key: key,
+        valueUpdateMap: valueMap,
+        order: orderMap?[key],
+      );
     }
   }
 
   /// 指定 [key] のデータにアクセスされたことを伝える
   @override
-  void notifyAccess({required K key})=> _cacheMap.notifyAccess(key: key);
+  void notifyAccess({required K key}) => _cacheMap.notifyAccess(key: key);
 
   /// 指定 [key] のデータがキャッシュされているかどうか
   @override
@@ -101,7 +104,7 @@ abstract class BaseListCacheHandler<
 
   /// 指定 [id] のデータがキャッシュされているかどうか
   @override
-  bool containsId(I id)=> _cacheMap.containsId(id);
+  bool containsId(I id) => _cacheMap.containsId(id);
 
   /// 更新後の状態を出力する抽象メソッド（継承先で実装）
   @protected
