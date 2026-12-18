@@ -47,7 +47,10 @@ abstract class IdentifiedMap<I, V> {
     : _source = {for (final entry in entries) entry.id: entry};
 
   IdentifiedMap.fromEntryRecord(Iterable<IdentifiedInputEntry<I, V>> entries)
-    : _source = {for (final entry in entries) entry.id: entry};
+    : _source = {
+        for (final entry in entries)
+          entry.id: IdentifiedEntry<I, V>(entry.id, entry.value),
+      };
 
   IdentifiedMap._fromSource(Map<I, IdentifiedEntry<I, V>> source)
     : _source = Map.of(source);
@@ -88,7 +91,7 @@ abstract class IdentifiedMap<I, V> {
   void clear() => _source.clear();
 
   /// ID と Value の組み合わせを追加する
-  void add(IdentifiedInputEntry<I, V> entry){
+  void add(IdentifiedInputEntry<I, V> entry) {
     _source[entry.id] = IdentifiedEntry(entry.id, entry.value);
   }
 
