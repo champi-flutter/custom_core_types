@@ -87,6 +87,9 @@ export 'package:custom_core_types/src/custom_core_types/custom_collection/collec
 export 'package:custom_core_types/src/extended_core/date_time_options.dart';
 // 2026/06/30 追加
 export 'package:custom_core_types/src/extended_core/map_options.dart';
+// 2026/12/21 追加
+export 'package:custom_core_types/src/extended_core/iterable_options.dart';
+
 
 // calculator
 // comparator
