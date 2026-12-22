@@ -76,6 +76,7 @@ export 'package:custom_core_types/src/custom_core_types/cache_handler/list_cache
 
 // 2026/08/19 追加: /custom_collection
 export 'package:custom_core_types/src/custom_core_types/custom_collection/identified_map.dart';
+export 'package:custom_core_types/src/custom_core_types/custom_collection/alter_key_map.dart';
 export 'package:custom_core_types/src/custom_core_types/custom_collection/bi_map.dart';
 export 'package:custom_core_types/src/custom_core_types/custom_collection/fixed_list.dart';
 export 'package:custom_core_types/src/custom_core_types/custom_collection/group.dart';
