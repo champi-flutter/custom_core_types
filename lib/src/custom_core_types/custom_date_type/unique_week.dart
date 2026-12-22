@@ -75,12 +75,9 @@ class UniqueWeek implements Comparable<UniqueWeek> {
          "無効な数値です（UniqueWeek.firstWeek）",
        );
 
-  /// 指定した [DateTime]（デフォルトは現在時刻）が属する週の [UniqueWeek] を作成。
+  /// 指定した [Date]（デフォルトは現在時刻）が属する週の [UniqueWeek] を作成。
   ///
   /// 週の開始日を指定可能（[firstDate]）。指定されなかった場合は、月曜日になる。
-  ///
-  /// 曜日を [DateTime] から指定する場合は、[DateTime.weekday] を、
-  /// [Date] から指定する場合は[Date.week] を用いること。
   factory UniqueWeek.fromDate({required Date currentDate, Date? firstDate})
   // 折りたたみ用
   {
@@ -95,6 +92,27 @@ class UniqueWeek implements Comparable<UniqueWeek> {
     // 指定日と epoch の差分
     final int elapsedDays = _getNumOfDaysSinceEpoch(
       currentDate,
+      optimizedEpoch,
+    );
+
+    // epoch の差分を 7 で割った商を取得（一応、負（epoch より古い）の場合を考慮）
+    final weekIndex = (elapsedDays >= 0)
+        ? (elapsedDays ~/ 7)
+        : ((elapsedDays - 6) ~/ 7);
+
+    return UniqueWeek(weekIndex, firstWeekUtc: _firstWeek);
+  }
+
+  /// 週の開始日を指定して、 [UniqueWeek] を作成。
+  factory UniqueWeek.fromFirstDate({required Date firstDate}){
+    // UTC 基準で曜日を取得
+    final int _firstWeek = firstDate.toUtc().week;
+    // 相対 epoch を取得
+    final Date optimizedEpoch = _getOptimizedEpoch(_firstWeek);
+
+    // 指定日と epoch の差分
+    final int elapsedDays = _getNumOfDaysSinceEpoch(
+      firstDate,
       optimizedEpoch,
     );
 
@@ -283,18 +301,36 @@ class UniqueWeek implements Comparable<UniqueWeek> {
   @override
   String toString() => 'UniqueWeek($toIsoString(), index: $relativeWeekIndex)';
 
+  // @override
+  // bool operator ==(Object other) =>
+  //     identical(this, other) ||
+  //     other is UniqueWeek &&
+  //         runtimeType == other.runtimeType &&
+  //         relativeWeekIndex == other.relativeWeekIndex;
+  //
+  // @override
+  // int get hashCode => relativeWeekIndex.hashCode;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is UniqueWeek &&
-          runtimeType == other.runtimeType &&
-          relativeWeekIndex == other.relativeWeekIndex;
+          other is UniqueWeek &&
+              runtimeType == other.runtimeType &&
+              relativeWeekIndex == other.relativeWeekIndex &&
+              firstWeekUtc == other.firstWeekUtc;
 
   @override
-  int get hashCode => relativeWeekIndex.hashCode;
+  int get hashCode =>
+      Object.hash(relativeWeekIndex, firstWeekUtc);
+
+  // @override
+  // int compareTo(UniqueWeek other) {
+  //   return relativeWeekIndex.compareTo(other.relativeWeekIndex);
+  // }
 
   @override
-  int compareTo(UniqueWeek other) {
-    return relativeWeekIndex.compareTo(other.relativeWeekIndex);
-  }
+  int compareTo(UniqueWeek other) =>
+      firstDateOfWeekUtc.toDateTime().compareTo(
+        other.firstDateOfWeekUtc.toDateTime(),
+      );
 }
