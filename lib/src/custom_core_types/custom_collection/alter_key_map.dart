@@ -29,6 +29,11 @@ class AlterKeyMap<SrcK, OprK, V> {
   // getter
   // --------------------------------------------------------------------------
 
+  /// 本体の参照
+  @protected
+  @nonVirtual
+  Map<SrcK, V> get source => _source;
+
   Iterable<SrcK> get keys => _source.keys;
 
   Iterable<V> get values => _source.values;

@@ -1,5 +1,6 @@
 import 'dart:collection';
 
+import 'package:custom_core_types/src/custom_core_types/custom_collection/alter_key_map.dart';
 import 'package:flutter/foundation.dart';
 
 /// 新しい key にアクセスした際に、取得処理（[onNewAccess]）を走らせる Map
@@ -92,4 +93,93 @@ class LazyMap<K, V> extends MapBase<K, V> {
     onNewAccess: onNewAccess,
     placeholder: placeholder,
   );
+}
+
+/// 新しい key にアクセスした際に、取得処理（[onNewAccess]）を走らせる AlterKeyMap
+class AlterKeyLazyMap<SrcK, OprK, V>
+    extends AlterKeyMap<SrcK, OprK, V> {
+  AlterKeyLazyMap(
+      super.onOperated, {
+        Map<SrcK, V>? initialData,
+        required this.onAnyAccess,
+        required this.onNewAccess,
+        required this.placeholder,
+      }) {
+    if (initialData != null) {
+      addSourceMap(initialData);
+    }
+  }
+
+  /// まだ値の入っていない key にアクセスされたときのコールバック
+  @protected
+  final void Function(OprK key) onNewAccess;
+
+  /// 各 key にアクセスされたときの毎回のコールバック
+  @protected
+  final void Function(OprK key)? onAnyAccess;
+
+  /// 新規 key アクセス時に入れる仮データ
+  @protected
+  final V Function(OprK key) placeholder;
+
+  // --------------------------------------------------------------------------
+  // Operator
+  // --------------------------------------------------------------------------
+
+  @override
+  V operator [](OprK key) {
+    onAnyAccess?.call(key);
+
+    final sourceKey = onOperated(key);
+
+    // まだ登録されていない key にアクセスされた場合
+    final value = source[sourceKey];
+    if (value == null) {
+      onNewAccess(key);
+
+      final ph = placeholder(key);
+      source[sourceKey] = ph;
+
+      return ph;
+    }
+    // すでに値がある場合はそれを返す
+    else {
+      return value;
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // getter
+  // --------------------------------------------------------------------------
+
+  /// 現在、値が保持されている SrcK の集合を取得する
+  Set<SrcK> get activeKeys => source.keys.toSet();
+
+  // --------------------------------------------------------------------------
+  // 複製メソッド
+  // --------------------------------------------------------------------------
+
+  /// 自身の一部を更新して、複製した [AlterKeyLazyMap] の新しい枠を返す
+  AlterKeyLazyMap<SrcK, OprK, V> copyWith(OprK key, V value) {
+    final newMap = Map<SrcK, V>.of(source)
+      ..[onOperated(key)] = value;
+
+    return AlterKeyLazyMap(
+      onOperated,
+      initialData: newMap,
+      onAnyAccess: onAnyAccess,
+      onNewAccess: onNewAccess,
+      placeholder: placeholder,
+    );
+  }
+
+  /// 自身を複製して、新しい Map を持つ [AlterKeyLazyMap] を返す
+  AlterKeyLazyMap<SrcK, OprK, V> copyAs(Map<SrcK, V> newMap) =>
+      AlterKeyLazyMap(
+        onOperated,
+        initialData: newMap,
+        onAnyAccess: onAnyAccess,
+        onNewAccess: onNewAccess,
+        placeholder: placeholder,
+      );
 }
