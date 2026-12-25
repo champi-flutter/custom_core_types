@@ -98,13 +98,14 @@ class LazyMap<K, V> extends MapBase<K, V> {
 /// 新しい key にアクセスした際に、取得処理（[onNewAccess]）を走らせる AlterKeyMap
 class AlterKeyLazyMap<SrcK, OprK, V>
     extends AlterKeyMap<SrcK, OprK, V> {
-  AlterKeyLazyMap(
-      super.onOperated, {
+  AlterKeyLazyMap({
+    required SrcK Function(OprK targetOprKey, Iterable<SrcK> currentSrcKeys)
+    onOperated,
         Map<SrcK, V>? initialData,
         required this.onAnyAccess,
         required this.onNewAccess,
         required this.placeholder,
-      }) {
+      }) : super(onOperated){
     if (initialData != null) {
       addSourceMap(initialData);
     }
@@ -165,7 +166,7 @@ class AlterKeyLazyMap<SrcK, OprK, V>
       ..[getSrcKBy(key)] = value;
 
     return AlterKeyLazyMap(
-      onOperated,
+      onOperated: onOperated,
       initialData: newMap,
       onAnyAccess: onAnyAccess,
       onNewAccess: onNewAccess,
@@ -176,7 +177,7 @@ class AlterKeyLazyMap<SrcK, OprK, V>
   /// 自身を複製して、新しい Map を持つ [AlterKeyLazyMap] を返す
   AlterKeyLazyMap<SrcK, OprK, V> copyAs(Map<SrcK, V> newMap) =>
       AlterKeyLazyMap(
-        onOperated,
+        onOperated: onOperated,
         initialData: newMap,
         onAnyAccess: onAnyAccess,
         onNewAccess: onNewAccess,

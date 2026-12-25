@@ -8,7 +8,7 @@ class AlterKeyMap<SrcK, OprK, V> {
 
   /// OprK を SrcK に変換する関数
   @protected
-  final SrcK Function(OprK targetOprKey, Iterable<SrcK> currentSrcKey)
+  final SrcK Function(OprK targetOprKey, Iterable<SrcK> currentSrcKeys)
   onOperated;
 
   SrcK Function(OprK targetOprKey) get getSrcKBy =>
