@@ -130,7 +130,7 @@ class AlterKeyLazyMap<SrcK, OprK, V>
   V operator [](OprK key) {
     onAnyAccess?.call(key);
 
-    final sourceKey = onOperated(key);
+    final sourceKey = getSrcKBy(key);
 
     // まだ登録されていない key にアクセスされた場合
     final value = source[sourceKey];
@@ -162,7 +162,7 @@ class AlterKeyLazyMap<SrcK, OprK, V>
   /// 自身の一部を更新して、複製した [AlterKeyLazyMap] の新しい枠を返す
   AlterKeyLazyMap<SrcK, OprK, V> copyWith(OprK key, V value) {
     final newMap = Map<SrcK, V>.of(source)
-      ..[onOperated(key)] = value;
+      ..[getSrcKBy(key)] = value;
 
     return AlterKeyLazyMap(
       onOperated,

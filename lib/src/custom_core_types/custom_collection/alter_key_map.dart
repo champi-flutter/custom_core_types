@@ -1,26 +1,29 @@
 import 'package:flutter/foundation.dart';
 
 class AlterKeyMap<SrcK, OprK, V> {
-  AlterKeyMap(this.onOperated)
-    : _source = <SrcK, V>{};
+  AlterKeyMap(this.onOperated) : _source = <SrcK, V>{};
 
   /// 実際に値を保持する Map
   final Map<SrcK, V> _source;
 
   /// OprK を SrcK に変換する関数
   @protected
-  final SrcK Function(OprK) onOperated;
+  final SrcK Function(OprK targetOprKey, Iterable<SrcK> currentSrcKey)
+  onOperated;
+
+  SrcK Function(OprK targetOprKey) get getSrcKBy =>
+      (OprK targetOprKey) => onOperated(targetOprKey, keys);
 
   // --------------------------------------------------------------------------
   // Operator
   // --------------------------------------------------------------------------
 
   V? operator [](OprK key) {
-    return _source[onOperated(key)];
+    return _source[getSrcKBy(key)];
   }
 
   void operator []=(OprK key, V value) {
-    final sourceKey = onOperated(key);
+    final sourceKey = getSrcKBy(key);
 
     _source[sourceKey] = value;
   }
@@ -50,7 +53,7 @@ class AlterKeyMap<SrcK, OprK, V> {
   // 参照メソッド
   // --------------------------------------------------------------------------
 
-  bool containsKey(OprK key) => _source.containsKey(onOperated(key));
+  bool containsKey(OprK key) => _source.containsKey(getSrcKBy(key));
 
   bool containsValue(Object? value) => _source.containsValue(value);
 
@@ -58,17 +61,17 @@ class AlterKeyMap<SrcK, OprK, V> {
   // OperationKey 指定変更メソッド
   // --------------------------------------------------------------------------
 
-  V? remove(OprK key) => _source.remove(onOperated(key));
+  V? remove(OprK key) => _source.remove(getSrcKBy(key));
 
   void addAll(Map<OprK, V> addMap) {
     for (final operationMapEntry in addMap.entries) {
-      final key = onOperated(operationMapEntry.key);
+      final key = getSrcKBy(operationMapEntry.key);
       _source[key] = operationMapEntry.value;
     }
   }
 
   V putIfAbsent(OprK key, V Function() ifAbsent) {
-    final sourceKey = onOperated(key);
+    final sourceKey = getSrcKBy(key);
 
     if (_source.containsKey(sourceKey)) {
       return _source[sourceKey] as V;
@@ -83,13 +86,13 @@ class AlterKeyMap<SrcK, OprK, V> {
   }
 
   V update(
-      OprK key,
-      V Function(V value) update, {
-        required V Function() ifAbsent,
-      })
+    OprK key,
+    V Function(V value) update, {
+    required V Function() ifAbsent,
+  })
   // 折りたたみ用
   {
-    final sourceKey = onOperated(key);
+    final sourceKey = getSrcKBy(key);
 
     if (_source.containsKey(sourceKey)) {
       final value = update(_source[sourceKey] as V);
