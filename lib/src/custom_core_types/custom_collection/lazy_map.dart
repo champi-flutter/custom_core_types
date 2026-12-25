@@ -115,9 +115,9 @@ class AlterKeyLazyMap<SrcK, RefK, V>
   @protected
   final void Function(RefK key) onNewAccess;
 
-  /// 各 key にアクセスされたときの毎回のコールバック
+  /// 各 [SrcK] にアクセスされたときの毎回のコールバック
   @protected
-  final void Function(RefK key)? onAnyAccess;
+  final void Function(SrcK key)? onAnyAccess;
 
   /// 新規 key アクセス時に入れる仮データ
   @protected
@@ -135,7 +135,6 @@ class AlterKeyLazyMap<SrcK, RefK, V>
 
   @override
   V operator [](RefK key) {
-    onAnyAccess?.call(key);
 
     final sourceKey = getSrcKBy(key);
 
@@ -150,7 +149,11 @@ class AlterKeyLazyMap<SrcK, RefK, V>
     }
     // 対象 SrcK が見つかった場合
     else {
+      // 一時リストにある場合は消す
       _retrieving.remove(key);
+      // 対象 sourceKey へのアクセス時のコールバックを呼ぶ
+      onAnyAccess?.call(sourceKey);
+
       final value = source[sourceKey];
       // まだ登録されていない key にアクセスされた場合
       if (value == null) {
