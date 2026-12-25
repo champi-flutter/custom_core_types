@@ -96,16 +96,16 @@ class LazyMap<K, V> extends MapBase<K, V> {
 }
 
 /// 新しい key にアクセスした際に、取得処理（[onNewAccess]）を走らせる AlterKeyMap
-class AlterKeyLazyMap<SrcK, OprK, V>
-    extends AlterKeyMap<SrcK, OprK, V> {
+class AlterKeyLazyMap<SrcK, RefK, V>
+    extends AlterKeyMap<SrcK, RefK, V> {
   AlterKeyLazyMap({
-    required SrcK Function(OprK targetOprKey, Iterable<SrcK> currentSrcKeys)
-    onOperated,
+    required SrcK? Function(RefK targetRefKey, Iterable<SrcK> currentSrcKeys)
+    onReference,
         Map<SrcK, V>? initialData,
         required this.onAnyAccess,
         required this.onNewAccess,
         required this.placeholder,
-      }) : super(onOperated){
+      }) : super(onReference){
     if (initialData != null) {
       addSourceMap(initialData);
     }
@@ -113,39 +113,58 @@ class AlterKeyLazyMap<SrcK, OprK, V>
 
   /// まだ値の入っていない key にアクセスされたときのコールバック
   @protected
-  final void Function(OprK key) onNewAccess;
+  final void Function(RefK key) onNewAccess;
 
   /// 各 key にアクセスされたときの毎回のコールバック
   @protected
-  final void Function(OprK key)? onAnyAccess;
+  final void Function(RefK key)? onAnyAccess;
 
   /// 新規 key アクセス時に入れる仮データ
   @protected
-  final V Function(OprK key) placeholder;
+  final V Function(RefK key) placeholder;
 
   // --------------------------------------------------------------------------
   // Operator
   // --------------------------------------------------------------------------
 
+  /// [getSrcKBy] で [SrcK] が見つからなかった場合に、その [SrcK] が取得処理中であること
+  /// を認識するためのリスト
+  ///
+  /// （取得中の参照で毎回 onNewAccess が回らないようにする。）
+  final List<RefK> _retrieving = [];
+
   @override
-  V operator [](OprK key) {
+  V operator [](RefK key) {
     onAnyAccess?.call(key);
 
     final sourceKey = getSrcKBy(key);
 
-    // まだ登録されていない key にアクセスされた場合
-    final value = source[sourceKey];
-    if (value == null) {
-      onNewAccess(key);
-
-      final ph = placeholder(key);
-      source[sourceKey] = ph;
-
-      return ph;
+    // onReference で SrcK が見つからなかった場合
+    if(sourceKey == null){
+      // 取得中の参照で毎回 onNewAccess が回らないようにする
+      if(!_retrieving.contains(key)){
+        _retrieving.add(key);
+        onNewAccess(key);
+      }
+      return placeholder(key);
     }
-    // すでに値がある場合はそれを返す
+    // 対象 SrcK が見つかった場合
     else {
-      return value;
+      _retrieving.remove(key);
+      final value = source[sourceKey];
+      // まだ登録されていない key にアクセスされた場合
+      if (value == null) {
+        onNewAccess(key);
+
+        final ph = placeholder(key);
+        source[sourceKey] = ph;
+
+        return ph;
+      }
+      // すでに値がある場合はそれを返す
+      else {
+        return value;
+      }
     }
   }
 
@@ -161,12 +180,12 @@ class AlterKeyLazyMap<SrcK, OprK, V>
   // --------------------------------------------------------------------------
 
   /// 自身の一部を更新して、複製した [AlterKeyLazyMap] の新しい枠を返す
-  AlterKeyLazyMap<SrcK, OprK, V> copyWith(OprK key, V value) {
+  AlterKeyLazyMap<SrcK, RefK, V> copyWith(SrcK key, V value) {
     final newMap = Map<SrcK, V>.of(source)
-      ..[getSrcKBy(key)] = value;
+      ..[key] = value;
 
     return AlterKeyLazyMap(
-      onOperated: onOperated,
+      onReference: onReference,
       initialData: newMap,
       onAnyAccess: onAnyAccess,
       onNewAccess: onNewAccess,
@@ -175,9 +194,9 @@ class AlterKeyLazyMap<SrcK, OprK, V>
   }
 
   /// 自身を複製して、新しい Map を持つ [AlterKeyLazyMap] を返す
-  AlterKeyLazyMap<SrcK, OprK, V> copyAs(Map<SrcK, V> newMap) =>
+  AlterKeyLazyMap<SrcK, RefK, V> copyAs(Map<SrcK, V> newMap) =>
       AlterKeyLazyMap(
-        onOperated: onOperated,
+        onReference: onReference,
         initialData: newMap,
         onAnyAccess: onAnyAccess,
         onNewAccess: onNewAccess,
